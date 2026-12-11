@@ -294,3 +294,14 @@ textarea::placeholder,input::placeholder{color:var(--ink-3)}
   max-width:80vw;text-align:center;
 }
 .toast.is-on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- 数据备份 ---------- */
+.backup-card{
+  background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);
+}
+.backup-text{
+  margin:0 0 12px;color:var(--ink-3);font-size:12.5px;line-height:1.65;
+}
+.backup-actions{display:flex;gap:10px;flex-wrap:wrap}
+.backup-actions .btn{flex:1;min-width:118px}

@@ -716,6 +716,15 @@ function bindEvents() {
     toast('改好了');
   });
 
+  // 数据备份
+  $('#exportBtn').addEventListener('click', exportBackup);
+  $('#importBtn').addEventListener('click', () => $('#importFile').click());
+  $('#importFile').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (f) await importBackup(f);
+  });
+
   // 浏览器返回
   window.addEventListener('popstate', e => {
     const v = (e.state && e.state.v) || 'home';
@@ -790,6 +799,136 @@ async function deleteProblem() {
   renderHome();
   renderLibrary();
   history.back();
+}
+
+/* ---------------------------- 数据备份 ---------------------------- */
+function blobToDataURL(blob) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = () => rej(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+
+function dataURLToBlob(dataUrl) {
+  if (typeof dataUrl !== 'string') return null;
+  const m = /^data:([^;,]*)?(;base64)?,([\s\S]*)$/.exec(dataUrl);
+  if (!m) return null;
+  const mime = m[1] || 'application/octet-stream';
+  const body = m[3] || '';
+  const bin = m[2] ? atob(body) : decodeURIComponent(body);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+async function exportBackup() {
+  const btn = $('#exportBtn');
+  if (!btn || btn.disabled) return;
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '正在打包…';
+  try {
+    const all = await DB.allProblems();
+    const items = [];
+    for (const p of all) {
+      const copy = Object.assign({}, p);
+      copy.image = p.image ? await blobToDataURL(p.image) : null;
+      items.push(copy);
+    }
+    const payload = {
+      format: 'xiaoxingxing-backup',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      problems: items,
+      settings: { stars, rewardsClaimed, rewardName, starLog },
+    };
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `小星星错题本-备份-${toDateStr()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast(`已导出 ${all.length} 道题`);
+  } catch (e) {
+    console.error(e);
+    toast('导出失败，请重试');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+async function importBackup(file) {
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch (e) {
+    toast('这个文件不是有效的备份');
+    return;
+  }
+  if (!data || !Array.isArray(data.problems)) {
+    toast('备份文件格式不对');
+    return;
+  }
+  const total = data.problems.length;
+  if (!total) { toast('备份里没有错题'); return; }
+  if (!confirm(`备份里有 ${total} 道题。导入后会和现有数据合并，同一道题会覆盖。继续吗？`)) return;
+
+  const btn = $('#importBtn');
+  const label = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '正在导入…'; }
+
+  let ok = 0;
+  let skipped = 0;
+  try {
+    for (const raw of data.problems) {
+      if (!raw || !raw.id) { skipped++; continue; }
+      const rec = Object.assign({}, raw);
+      const img = dataURLToBlob(raw.image);
+      if (!img) { skipped++; continue; }
+      rec.image = img;
+      await DB.putProblem(rec);
+      const i = problems.findIndex(p => p.id === rec.id);
+      if (i >= 0) problems[i] = rec; else problems.push(rec);
+      ok++;
+    }
+
+    const s = data.settings || {};
+    if (Number.isFinite(s.stars)) stars = Math.max(stars, s.stars);
+    if (Number.isFinite(s.rewardsClaimed)) rewardsClaimed = Math.max(rewardsClaimed, s.rewardsClaimed);
+    if (!rewardName && typeof s.rewardName === 'string') rewardName = s.rewardName;
+    if (Array.isArray(s.starLog)) {
+      const seen = new Set(starLog.map(l => l && l.at));
+      for (const l of s.starLog) {
+        if (l && Number.isFinite(l.at) && !seen.has(l.at)) {
+          starLog.push(l);
+          seen.add(l.at);
+        }
+      }
+      starLog.sort((a, b) => a.at - b.at);
+    }
+    await DB.kvSet('stars', stars);
+    await DB.kvSet('rewardsClaimed', rewardsClaimed);
+    await DB.kvSet('rewardName', rewardName);
+    await DB.kvSet('starLog', starLog);
+
+    urlCache.forEach(u => URL.revokeObjectURL(u));
+    urlCache.clear();
+    renderHome();
+    renderLibrary();
+    renderStarsPage();
+    toast(skipped ? `导入 ${ok} 道，跳过 ${skipped} 道无效数据` : `导入完成，共 ${ok} 道题`);
+  } catch (e) {
+    console.error(e);
+    toast('导入中断，已导入的部分会保留');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = label; }
+  }
 }
 
 /* ---------------------------- 启动 ---------------------------- */
