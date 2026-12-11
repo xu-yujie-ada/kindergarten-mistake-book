@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FDF8F2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="小星星错题本">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<title>小星星错题本</title>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ============ 首页 ============ -->
+  <section class="view is-active" id="view-home">
+    <header class="page-head">
+      <div>
+        <p class="eyebrow" id="homeDate">今天</p>
+        <h1>小星星错题本</h1>
+      </div>
+      <div class="star-pill" id="homeStars">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4 6.2 20.5l1.1-6.5L2.6 9.4l6.5-.9z" fill="currentColor"/></svg>
+        <span id="homeStarsNum">0</span>
+      </div>
+    </header>
+
+    <div class="today-card" id="todayCard">
+      <div class="today-left">
+        <p class="today-label">今天该复习</p>
+        <p class="today-num"><span id="todayNum">0</span><em>道</em></p>
+      </div>
+      <button class="btn btn-primary btn-lg" id="startReview">开始复习</button>
+    </div>
+
+    <div class="reward-strip" id="rewardStrip">
+      <div class="reward-bar"><i id="rewardBarFill"></i></div>
+      <p id="rewardText">再攒 <b>15</b> 颗星星换一个奖励</p>
+    </div>
+
+    <div class="section-head">
+      <h2>最近录入</h2>
+      <button class="link-btn" data-goto="library">全部 <span aria-hidden="true">›</span></button>
+    </div>
+    <div class="card-list" id="recentList"></div>
+
+    <div class="footnote">
+      <p>数据只存在这台设备上，不会上传。</p>
+    </div>
+  </section>
+
+  <!-- ============ 复习 ============ -->
+  <section class="view" id="view-review">
+    <header class="review-head">
+      <button class="icon-btn" id="reviewClose" aria-label="退出复习">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+      </button>
+      <div class="review-progress" id="reviewProgress">1 / 1</div>
+      <div class="review-stars" id="reviewStars">0</div>
+    </header>
+
+    <div class="review-stage" id="reviewStage">
+      <div class="review-card" id="reviewCard">
+        <img id="reviewImg" alt="题目照片" />
+        <button class="speak-fab" id="speakBtn" aria-label="读题">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5L6.5 9H3v6h3.5L11 19z"/>
+            <path d="M15.5 8.5a5 5 0 010 7"/>
+            <path d="M18.5 6a9 9 0 010 12"/>
+          </svg>
+        </button>
+      </div>
+      <p class="review-hint" id="reviewHint">点喇叭，让小程序把题目读出来</p>
+    </div>
+
+    <div class="review-actions">
+      <button class="answer-toggle" id="answerToggle">看一眼答案</button>
+      <div class="answer-box" id="answerBox" hidden></div>
+      <div class="choice-row">
+        <button class="choice choice-no" id="btnNo">
+          <span class="choice-big">还不会</span>
+          <span class="choice-sub">明天再来</span>
+        </button>
+        <button class="choice choice-yes" id="btnYes">
+          <span class="choice-big">会了</span>
+          <span class="choice-sub">得一颗星</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 复习完成 ============ -->
+  <section class="view" id="view-done">
+    <div class="done-wrap">
+      <div class="done-star" id="doneStar">
+        <svg viewBox="0 0 24 24" width="72" height="72"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4 6.2 20.5l1.1-6.5L2.6 9.4l6.5-.9z" fill="currentColor"/></svg>
+      </div>
+      <h2 id="doneTitle">今天复习完啦</h2>
+      <p class="done-sub" id="doneSub">得到 0 颗星星</p>
+      <div class="done-total" id="doneTotal"></div>
+      <button class="btn btn-primary btn-lg" id="doneBack">回到首页</button>
+    </div>
+  </section>
+
+  <!-- ============ 题库 ============ -->
+  <section class="view" id="view-library">
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">全部错题</p>
+        <h1>题库</h1>
+      </div>
+      <div class="lib-count" id="libCount">0 道</div>
+    </header>
+
+    <div class="filter-scroll">
+      <div class="chips" id="subjectChips"></div>
+      <div class="chips chips-sm" id="reasonChips"></div>
+      <div class="chips chips-sm" id="statusChips"></div>
+    </div>
+
+    <div class="card-list" id="libList"></div>
+  </section>
+
+  <!-- ============ 录题 / 编辑 ============ -->
+  <section class="view" id="view-add">
+    <header class="page-head page-head--tight">
+      <button class="icon-btn" id="addClose" aria-label="返回">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+      </button>
+      <h1 id="addTitle">录一道错题</h1>
+      <div style="width:38px"></div>
+    </header>
+
+    <div class="photo-zone" id="photoZone">
+      <input type="file" accept="image/*" id="fileInput" hidden />
+      <div class="photo-empty" id="photoEmpty">
+        <div class="photo-icon">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8h3l1.6-2.2h6.8L17 8h3v12H4z"/>
+            <circle cx="12" cy="13.5" r="3.4"/>
+          </svg>
+        </div>
+        <p class="photo-title">拍下这道题</p>
+        <p class="photo-sub">点一下，直接用相机拍</p>
+      </div>
+      <img class="photo-preview" id="photoPreview" alt="题目照片" hidden />
+      <button class="photo-retake" id="photoRetake" hidden>重拍</button>
+    </div>
+
+    <div class="form-block">
+      <label class="field-label">科目</label>
+      <div class="chips chips-pick" id="pickSubject"></div>
+    </div>
+
+    <div class="form-block">
+      <label class="field-label">错因</label>
+      <div class="chips chips-pick" id="pickReason"></div>
+    </div>
+
+    <div class="form-block">
+      <label class="field-label">正确答案 <span class="label-note">孩子看完可以对照</span></label>
+      <textarea id="inputAnswer" rows="2" placeholder="比如：第3题，答案是 5"></textarea>
+    </div>
+
+    <div class="form-block">
+      <label class="field-label">
+        读题话术 <span class="label-note">系统会读这句给孩子听</span>
+      </label>
+      <div class="ocr-row">
+        <button class="btn btn-ghost btn-sm" id="ocrBtn">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px">
+            <path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/>
+            <path d="M8 12h8"/>
+          </svg>
+          自动识别
+        </button>
+        <span class="ocr-state" id="ocrState"></span>
+      </div>
+      <textarea id="inputRead" rows="2" placeholder="比如：这道题让你数一数，图里有几个苹果"></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary btn-lg" id="saveBtn">保存这道题</button>
+      <button class="btn btn-danger-ghost" id="deleteBtn" hidden>删除这道题</button>
+    </div>
+  </section>
+
+  <!-- ============ 星星 ============ -->
+  <section class="view" id="view-stars">
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">攒星星</p>
+        <h1>我的星星</h1>
+      </div>
+    </header>
+
+    <div class="stars-hero">
+      <div class="stars-big" id="starsBig">0</div>
+      <p class="stars-unit">颗星星</p>
+      <div class="reward-bar reward-bar--big"><i id="starsBarFill"></i></div>
+      <p class="stars-next" id="starsNext"></p>
+    </div>
+
+    <div class="form-block">
+      <label class="field-label">集满 15 颗换什么？</label>
+      <input type="text" id="rewardInput" placeholder="比如：看一集动画片" />
+    </div>
+
+    <div class="section-head"><h2>星星记录</h2></div>
+    <div class="card-list" id="starLog"></div>
+  </section>
+
+</div>
+
+<nav class="tabbar" id="tabbar">
+  <button class="tab is-active" data-goto="home">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5L12 4l8 6.5V20H4z"/><path d="M9.5 20v-5h5v5"/></svg>
+    <span>首页</span>
+  </button>
+  <button class="tab" data-goto="library">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"/></svg>
+    <span>题库</span>
+  </button>
+  <button class="tab" data-goto="stars">
+    <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4 6.2 20.5l1.1-6.5L2.6 9.4l6.5-.9z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+    <span>星星</span>
+  </button>
+</nav>
+
+<button class="fab-add" id="fabAdd" aria-label="录一道错题">
+  <svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
+</button>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

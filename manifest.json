@@ -1,0 +1,26 @@
+{
+  "name": "小星星错题本",
+  "short_name": "错题本",
+  "description": "给幼儿园和小学生用的错题本：拍照录入、语音读题、按遗忘曲线提醒复习",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FDF8F2",
+  "theme_color": "#FDF8F2",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
